@@ -2,7 +2,7 @@
 
 ## Repository check (2026-11-28)
 - Default branch: `main`; latest main commit `e0452406` (workflow YAML fix/source archive selection).
-- `v24-progress-missions` is 26 commits ahead of main and contains the v21/v22 project ZIPs, v23 save normalization, v24 progress/mission patch, and APK build pipeline updates.
+- `v24-progress-missions` is 28 commits ahead of main and contains the v21/v22 project ZIPs, v23 save normalization, v24 progress/mission patch, and APK build pipeline updates.
 - PR #1 (build pipeline/roadmap) and PR #2 (v23 save normalization) are still open; no open Issues were returned. This v24 branch is the cumulative candidate; do not merge overlapping PRs without review.
 - Source is stored in ZIP archives. The v22 archive is present on this branch. This run extracted the game HTML from the v23 debug APK to test the v24 patch against the real game HTML (not just a synthetic fixture).
 
