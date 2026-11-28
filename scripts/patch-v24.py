@@ -34,6 +34,11 @@ elif "const span=need-prev;" in html:
 else:
     raise ValueError("Unexpected progress source; refusing to patch unknown game HTML")
 
+# Repair the fallback filter string: the original omitted its closing parenthesis.
+filter_anchor = "||'drop-shadow(0 0 20px #ff9acb77'"
+if filter_anchor in html:
+    replace_once(filter_anchor, "||'drop-shadow(0 0 20px #ff9acb77)'")
+
 # The original text/percent anchors may already be changed by the older v24 patch.
 if "fmt(state.total-prev)+' / '+fmt(need-prev)" in html:
     replace_once("fmt(state.total-prev)+' / '+fmt(need-prev)", "fmt(earned)+' / '+fmt(span)")
