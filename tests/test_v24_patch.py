@@ -17,7 +17,7 @@ class V24PatchTests(unittest.TestCase):
             return result, p.read_text(encoding="utf-8")
 
     def test_progress_uses_level_span_and_safe_cap(self):
-        source = "<script>prev=needed(state.level);fmt(state.total-prev)+' / '+fmt(need-prev);Math.min(100,Math.max(0,(state.total-prev)/(need-prev*100))</script></body></html>"
+        source = "<script>prev=needed(state.level);fmt(state.total-prev)+' / '+fmt(need-prev);Math.min(100,Math.max(0,(state.total-prev)/(need-prev)*100))</script></body></html>"
         result, patched = self.run_patch(source)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("const span=Math.max(0,need-prev);", patched)
@@ -32,7 +32,7 @@ class V24PatchTests(unittest.TestCase):
         self.assertIn("||'drop-shadow(0 0 20px #ff9acb77)'", patched)
 
     def test_mission_panel_scroll_css_added(self):
-        source = "prev=needed(state.level);fmt(state.total-prev)+' / '+fmt(need-prev);Math.min(100,Math.max(0,(state.total-prev)/(need-prev*100));</body></html>"
+        source = "prev=needed(state.level);fmt(state.total-prev)+' / '+fmt(need-prev);Math.min(100,Math.max(0,(state.total-prev)/(need-prev*100)));</body></html>"
         result, patched = self.run_patch(source)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(".missions {", patched)
@@ -40,7 +40,7 @@ class V24PatchTests(unittest.TestCase):
         self.assertIn("overscroll-behavior: contain;", patched)
 
     def test_patch_is_idempotent(self):
-        source = "prev=needed(state.level);fmt(state.total-prev)+' / '+fmt(need-prev);Math.min(100,Math.max(0,(state.total-prev)/(need-prev*100));</body></html>"
+        source = "prev=needed(state.level);fmt(state.total-prev)+' / '+fmt(need-prev);Math.min(100,Math.max(0,(state.total-prev)/(need-prev*100)));</body></html>"
         first, patched = self.run_patch(source)
         self.assertEqual(first.returncode, 0, first.stderr)
         second, patched_twice = self.run_patch(patched)
