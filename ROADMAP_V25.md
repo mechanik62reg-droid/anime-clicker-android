@@ -2,7 +2,7 @@
 
 ## Repository check (2026-11-28)
 - Default branch: `main`; latest main commit `e0452406` (workflow YAML fix/source archive selection).
-- `v24-progress-missions` is 15 commits ahead of main and contains the v21/v22 project ZIPs, v23 save normalization, v24 progress/mission patch, and APK build pipeline updates.
+- `v24-progress-missions` is 22 commits ahead of main and contains the v21/v22 project ZIPs, v23 save normalization, v24 progress/mission patch, and APK build pipeline updates.
 - PR #1 (build pipeline/roadmap) and PR #2 (v23 save normalization) are still open; no open Issues were returned. This v24 branch is the cumulative candidate; do not merge overlapping PRs without review.
 - Source is stored in ZIP archives. The v22 archive is present on this branch. This run extracted the game HTML from the v23 debug APK to test the v24 patch against the real game HTML (not just a synthetic fixture).
 
@@ -17,7 +17,8 @@
 - [x] Calculate earned progress from the current level's threshold span; show a full bar at the level cap.
 - [x] Guard against a zero/negative progress span to prevent division by zero.
 - [x] Keep the mission heading visible and make mission cards scroll inside their panel.
-- [x] Add fail-closed, idempotent patching and five regression checks (four fixture/patch checks plus real-HTML integration/inline-JS syntax).
+- [x] Fix the hero avatar's invalid CSS drop-shadow fallback.
+- [x] Add fail-closed, idempotent patching and six regression checks (five fixture/patch checks plus real-HTML integration/inline-JS syntax).
 - [ ] Replace weak/placeholder enemy and boss art; keep hero silhouettes distinct.
 - [ ] Add meaningful boss phases/skills and improve feedback.
 - [ ] Tune upgrade costs, income, boss HP, and progression pacing from playtest data.
