@@ -67,9 +67,11 @@ jobs:
           node "$GITHUB_WORKSPACE/scripts/patch-v23-save.js" "$PROJECT_DIR/web/index.html"
           GAME_HTML="$PROJECT_DIR/web/index.html" node --test "$GITHUB_WORKSPACE/tests/v23-save-normalization.test.js"
 
-      - name: Apply v24 progress and mission layout fixes
+      - name: Apply v24 progress patch and regression tests
         if: env.SOURCE_ARCHIVE == 'Anime_Clicker_v22.zip'
-        run: python3 scripts/patch-v24.py "$PROJECT_DIR/web/index.html"
+        run: |
+          python3 scripts/patch-v24.py "$PROJECT_DIR/web/index.html"
+          GAME_HTML="$PROJECT_DIR/web/index.html" python3 -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_v24_patch.py' -v
 
       - name: Install dependencies
         run: |
