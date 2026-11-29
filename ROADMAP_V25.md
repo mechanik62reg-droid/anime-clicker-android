@@ -1,44 +1,45 @@
 # Anime Clicker — Roadmap to v25
 
 ## Repository audit (2026-11-29)
-- Default branch: `main`, latest main commit `e0452406`; repo remains public and writable through the connected GitHub account.
-- The cumulative candidate branch `v24-progress-missions` is 28 commits ahead of main before this v25 increment. It contains the v21/v22 ZIP source archives, v23 save normalization, v24 progress/mission patch, and Android build workflow.
-- Open PRs #1 and #2 overlap with cumulative PR #3. PR #3 is still draft and is the preferred cumulative review; none has been merged.
-- No open Issues were found in the repository.
-- Source code is stored in ZIP archives. Gameplay changes are therefore applied as checked, fail-closed build-time patches; the original ZIPs are preserved.
+- Default branch: `main`, latest main commit `e0452406`; repository is public and writable through the connected GitHub account.
+- Cumulative candidate branch `v24-progress-missions` is 32 commits ahead of main. It includes v21/v22 ZIP archives, v23 save normalization, v24 progress/mission fixes, v25 volume UI, and workflow reliability changes.
+- PR #3 is the single preferred cumulative draft; PRs #1/#2 overlap and should not be merged alongside it. Nothing has been merged.
+- No open Issues were found.
+- Gameplay sources remain archived in ZIPs; original ZIPs were preserved. Patches are applied during CI builds.
 
 ## v23 — Save-state stability
-- [x] Normalize numeric save fields and sanitize malformed collections.
-- [x] Four Node regression tests: numeric strings, malformed values, passive currency, upgrade purchase/UI refresh.
-- [x] v23 debug APK checksum was verified in the previous run: `079f3eddfc1803214695dabd4ea4294696595a9d236062aefcb8934a07acb0f4`.
-- [ ] Install/playtest on a real Android device.
+- [x] Normalize saved numeric fields and sanitize malformed collections.
+- [x] 4 Node regression tests cover numeric-string saves, malformed values, passive currency, and upgrade purchase/UI refresh.
+- [x] v23 debug APK checksum verified in prior run: `079f3eddfc1803214695dabd4ea4294696595a9d236062aefcb8934a07acb0f4`.
+- [ ] Real Android install/playtest.
 
 ## v24 — Progress and mission-panel usability
-- [x] Level-one progress starts at zero earned; progress uses the current level span and caps at 100%.
-- [x] Guard against zero/negative progress spans and display full progress at max level.
-- [x] Keep mission header visible while mission cards scroll in their panel.
-- [x] Fix hero avatar CSS drop-shadow fallback.
-- [x] Fail-closed, idempotent patch; six regression/integration checks.
-- [x] GitHub Actions Android debug build completed successfully on 2026-11-28 (run #33, commit `6f1243be`). Artifact: 4,280,502 bytes. APK SHA-256: `0615610ebeecb4916bd249970827ae8505d74be709662d92964cce84f73d4c7c`.
-- [ ] Real-device install and playtest.
+- [x] Level-one progress starts at zero; current-level span calculation, zero-span guard, capped progress.
+- [x] Mission heading stays visible while cards scroll within their panel.
+- [x] Fix avatar CSS filter fallback.
+- [x] Fail-closed/idempotent patch; six regression/integration checks.
+- [x] Actions build #33 succeeded on 2026-11-28; APK integrity and checksum verified. SHA-256: `0615610ebeecb4916bd249970827ae8505d74be709662d92964cce84f73d4c7c`.
+- [ ] Real Android install/playtest.
 
-## v25 — Sound UX and release candidate
-- [x] Add a persistent 0–100% audio-volume slider beside the existing sound toggle.
-- [x] Apply slider level to synthesized sound effects and background melody without changing pitch/timing.
-- [x] Default old saves to 70%; clamp malformed and out-of-range volume values.
-- [x] Add fail-closed/idempotent patch and regression tests for control markup, save migration, gain scaling, persistence, and real-game JS syntax.
-- [ ] Verify the v25 APK build in GitHub Actions and download/verify the artifact.
+## v25 — Adjustable audio and candidate build
+- [x] Add persistent 0–100% volume slider beside sound toggle.
+- [x] Scale synthesized sound effects/background melody gain; preserve pitch/duration.
+- [x] Old/malformed save volume defaults to 70%; values are clamped.
+- [x] Fail-closed/idempotent patch plus 7 Python tests (UI, normalization, gain, persistence, idempotence, unknown-source rejection, real game JS syntax).
+- [x] GitHub Actions run #37 succeeded for commit `2e470cf49f0b390c39a79ef8c7064bbf14a2b050`. v23/v24/v25 patch/test steps, Android project sync, Gradle APK build, metadata/checksum and artifact upload all passed.
+- [x] Downloaded and independently checked APK and artifact ZIP. APK size 4,280,958 bytes; SHA-256 `f5fa5a59eb1fe7aa4be472bd8a6aeee02c4c01cf9106e660b959279abe302644`. Extracted HTML contains the volume control and gain patch.
 - [ ] Install and smoke-test on a real Android device (not available remotely).
 
-## Remaining gameplay/release work (requires device playtest and source-art access)
-- [ ] Replace weak/placeholder enemy and boss art; keep heroes visually distinct from enemies.
+## Remaining gameplay/release work (requires playtest/source-art access)
+- [ ] Replace weak/placeholder enemy and boss art; keep hero silhouettes distinct.
 - [ ] Add boss phases/skills and stronger combat feedback.
-- [ ] Tune upgrade costs, passive income, boss HP, and progression pace using real playtest data.
-- [ ] Check phone/tablet safe areas, touch targets, performance, save migration, reset, and offline progress.
-- [ ] Prepare a release candidate; do not publish or merge without user approval.
+- [ ] Tune upgrade costs, passive income, boss HP and progression pacing from device playtest.
+- [ ] Check phone/tablet safe areas, touch targets, performance, save migration/reset/offline progress.
+- [ ] Prepare a release candidate; no public release or merge without user approval.
 
 ## Build pipeline
-- [x] Select v17/v19/v20/v21/v22 source ZIPs, validate ZIP/project structure, run optional npm tests, emit build info and SHA-256.
-- [x] Apply v23 and v24 patches/tests only to the v22 source archive.
-- [x] v24 APK built and artifact integrity/checksum independently verified.
-- [ ] Improve manual workflow dispatch from `main`: v21/v22 ZIPs and patch scripts are not on main, so the current workflow may fail if those options are selected there. Add pinned fallback-source/script downloads, version-aware build labels/application suffixes, and run a CI build.
+- [x] Manual v17/v19/v20/v21/v22 source selection, ZIP/project validation, optional npm tests, build info and SHA-256.
+- [x] v23/v24/v25 build-time patches and regression suites run for v22 source.
+- [x] Version-aware app ID suffix/build labels; v25 APK installs as a separate app ID from prior versions.
+- [x] Pinned fallback source/scripts added for manual builds started from `main`, where v21/v22 ZIPs and patch files are absent.
+- [ ] Manual workflow dispatch on `main` with fallback has not yet been exercised; current successful CI was a push build on the candidate branch.
