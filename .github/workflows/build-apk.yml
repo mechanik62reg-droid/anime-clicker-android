@@ -2,9 +2,24 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      source_archive:
+        description: Project archive to build
+        required: true
+        type: choice
+        default: Anime_Clicker_v22.zip
+        options:
+          - Anime_Clicker_v22.zip
+          - Anime_Clicker_v21.zip
+          - Anime_Clicker_v20.zip
+          - Anime_Clicker_v19_Smooth_Scroll_No_Shake.zip
+          - Anime_Clicker_Android_v17_Optimized.zip
   push:
     branches:
-      - main
+      - v21-bosses
+      - v22-build-pipeline
+      - v23-save-normalization
+      - v24-progress-missions
 
 permissions:
   contents: read
@@ -12,22 +27,48 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SOURCE_ARCHIVE: ${{ github.event.inputs.source_archive || 'Anime_Clicker_v22.zip' }}
+      SOURCE_BRANCH: ${{ github.ref_name }}
+      SOURCE_FALLBACK_REF: 6f1243be068bc9462a5271e21c77155cc67b6098
+      PATCH_REF: 5f13c9ed7affb43065e67c011a9cc083cc210a2e
 
     steps:
-      - name: Download project archive
+      - uses: actions/checkout@v4
+
+      - name: Download and validate project archive
         run: |
-          curl -L --fail -o project.zip "https://github.com/mechanik62reg-droid/anime-clicker-android/raw/main/Anime_Clicker_v20.zip"
+          set -euo pipefail
+          SOURCE_REF="$SOURCE_BRANCH"
+          ARCHIVE_URL="https://raw.githubusercontent.com/mechanik62reg-droid/anime-clicker-android/$SOURCE_REF/$SOURCE_ARCHIVE"
+          if ! curl -L --fail --retry 2 --retry-delay 2 -o project.zip "$ARCHIVE_URL"; then
+            echo "Archive not present on $SOURCE_REF; trying pinned fallback $SOURCE_FALLBACK_REF"
+            SOURCE_REF="$SOURCE_FALLBACK_REF"
+            curl -L --fail --retry 3 --retry-delay 2 -o project.zip "https://raw.githubusercontent.com/mechanik62reg-droid/anime-clicker-android/$SOURCE_REF/$SOURCE_ARCHIVE"
+          fi
+          unzip -tq project.zip
           mkdir extracted
           unzip -q project.zip -d extracted
           PACKAGE_FILE="$(find extracted -name package.json -type f -print -quit)"
           if [ -z "$PACKAGE_FILE" ]; then
-            echo "package.json not found!"
+            echo "package.json not found in selected archive"
             find extracted -maxdepth 4 -type f | head -80
             exit 1
           fi
           PROJECT_DIR="$(dirname "$PACKAGE_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "SOURCE_REF_USED=$SOURCE_REF" >> "$GITHUB_ENV"
+          case "$SOURCE_ARCHIVE" in
+            Anime_Clicker_v22.zip) BUILD_LABEL=v25 ;;
+            Anime_Clicker_v21.zip) BUILD_LABEL=v21 ;;
+            Anime_Clicker_v20.zip) BUILD_LABEL=v20 ;;
+            Anime_Clicker_v19_Smooth_Scroll_No_Shake.zip) BUILD_LABEL=v19 ;;
+            Anime_Clicker_Android_v17_Optimized.zip) BUILD_LABEL=v17 ;;
+            *) echo "Unsupported archive: $SOURCE_ARCHIVE"; exit 1 ;;
+          esac
+          echo "BUILD_LABEL=$BUILD_LABEL" >> "$GITHUB_ENV"
           echo "Found project: $PROJECT_DIR"
+          echo "Selected source: $SOURCE_ARCHIVE ($SOURCE_REF)"
 
       - uses: actions/setup-node@v4
         with:
@@ -38,13 +79,63 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Ensure v23-v25 patch and test files are available
+        if: env.SOURCE_ARCHIVE == 'Anime_Clicker_v22.zip'
+        run: |
+          set -euo pipefail
+          mkdir -p scripts tests
+          for FILE in scripts/patch-v23-save.js scripts/patch-v24.py scripts/patch-v25-volume.py tests/v23-save-normalization.test.js tests/test_v24_patch.py tests/test_v25_volume.py; do
+            if [ ! -f "$FILE" ]; then
+              curl -L --fail -o "$FILE" "https://raw.githubusercontent.com/mechanik62reg-droid/anime-clicker-android/$PATCH_REF/$FILE"
+            fi
+          done
+
+      - name: Apply v23 save-state normalization and tests
+        if: env.SOURCE_ARCHIVE == 'Anime_Clicker_v22.zip'
+        run: |
+          node "$GITHUB_WORKSPACE/scripts/patch-v23-save.js" "$PROJECT_DIR/web/index.html"
+          GAME_HTML="$PROJECT_DIR/web/index.html" node --test "$GITHUB_WORKSPACE/tests/v23-save-normalization.test.js"
+
+      - name: Apply v24 progress patch and regression tests
+        if: env.SOURCE_ARCHIVE == 'Anime_Clicker_v22.zip'
+        run: |
+          python3 scripts/patch-v24.py "$PROJECT_DIR/web/index.html"
+          GAME_HTML="$PROJECT_DIR/web/index.html" python3 -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_v24_patch.py' -v
+
+      - name: Apply v25 volume control and regression tests
+        if: env.SOURCE_ARCHIVE == 'Anime_Clicker_v22.zip'
+        run: |
+          python3 scripts/patch-v25-volume.py "$PROJECT_DIR/web/index.html"
+          GAME_HTML="$PROJECT_DIR/web/index.html" python3 -m unittest discover -s "$GITHUB_WORKSPACE/tests" -p 'test_v25_volume.py' -v
+
       - name: Install dependencies
-        run: npm install
+        run: |
+          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Run project tests when available
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test
+          else
+            echo "No npm test script in archive; skipping project tests."
+          fi
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Create Android project
         run: npx cap add android
         working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Use versioned application suffix to preserve prior install
+        env:
+          BUILD_LABEL: ${{ env.BUILD_LABEL }}
+        working-directory: ${{ env.PROJECT_DIR }}/android
+        run: |
+          echo "android.buildTypes.debug.applicationIdSuffix = '.$BUILD_LABEL'" >> app/build.gradle
 
       - name: Sync game
         run: npx cap sync android
@@ -54,9 +145,31 @@ jobs:
         run: ./gradlew assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}/android
 
-      - name: Upload APK
+      - name: Generate build metadata and checksum
+        env:
+          SOURCE_ARCHIVE: ${{ env.SOURCE_ARCHIVE }}
+          SOURCE_REF_USED: ${{ env.SOURCE_REF_USED }}
+          BUILD_LABEL: ${{ env.BUILD_LABEL }}
+        run: |
+          APK_PATH="$PROJECT_DIR/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK_PATH"
+          mkdir -p release-output
+          cp "$APK_PATH" release-output/Anime_Clicker_$BUILD_LABEL.apk
+          sha256sum "release-output/Anime_Clicker_$BUILD_LABEL.apk" > release-output/SHA256SUMS.txt
+          {
+            echo "Project: Anime Clicker — Star Academy"
+            echo "Build label: $BUILD_LABEL (v25 adjustable audio when v22 source is selected)"
+            echo "Source archive: $SOURCE_ARCHIVE"
+            echo "Source ref: $SOURCE_REF_USED"
+            echo "Workflow branch: ${GITHUB_REF_NAME}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo "Built UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "APK size bytes: $(stat -c %s "release-output/Anime_Clicker_$BUILD_LABEL.apk")"
+          } > release-output/BUILD_INFO.txt
+
+      - name: Upload APK and build metadata
         uses: actions/upload-artifact@v4
         with:
-          name: Anime-Clicker-APK
-          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          name: Anime-Clicker-${{ env.BUILD_LABEL }}-APK-${{ github.ref_name }}
+          path: release-output/
           retention-days: 14
